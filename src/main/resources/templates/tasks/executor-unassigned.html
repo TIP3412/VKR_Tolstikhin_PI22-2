@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доступные задачи — Неназначенные</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
+        }
+        .header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+        .btn {
+            padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid transparent;
+            transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 0.3rem;
+        }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .tabs {
+            display: flex; gap: 0.25rem; background: var(--surface);
+            padding: 0.3rem; border-radius: 10px; margin-bottom: 1.5rem; border: 1px solid var(--border);
+        }
+        .tab {
+            padding: 0.5rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; border: none; background: transparent; color: var(--muted);
+            transition: all 0.2s; font-family: inherit; text-decoration: none;
+        }
+        .tab.active { background: var(--primary); color: white; }
+        .task-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+        .task-card {
+            background: var(--surface); padding: 1.25rem 1.5rem; border-radius: var(--radius);
+            border: 1px solid var(--border); display: flex; justify-content: space-between;
+            align-items: center; transition: all 0.2s;
+        }
+        .task-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); transform: translateY(-1px); }
+        .task-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .task-meta { display: flex; gap: 1rem; font-size: 0.83rem; color: var(--muted); flex-wrap: wrap; }
+        .badge {
+            padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.78rem; font-weight: 500;
+            display: inline-block;
+        }
+        .badge-high { background: #fef2f2; color: #ef4444; }
+        .badge-medium { background: #fffbeb; color: #d97706; }
+        .badge-low { background: #f0fdf4; color: #059669; }
+        .badge-todo { background: #f8fafc; color: #64748b; }
+        .empty-state { text-align: center; padding: 3rem 2rem; color: var(--muted); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Доступные для взятия задачи</h1>
+            <div>
+                <a th:href="@{/logout}" class="btn btn-outline">Выйти</a>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <a th:href="@{/tasks/my}" class="tab">Все</a>
+            <a th:href="@{/tasks/my/active}" class="tab">Активные</a>
+            <a th:href="@{/tasks/executor/unassigned-active}" class="tab active">Доступные</a>
+            <a th:href="@{/tasks/executor/my-completed}" class="tab">Мои выполненные</a>
+        </div>
+
+        <div th:if="${tasks == null or tasks.isEmpty()}" class="empty-state">
+            <h3>Нет доступных задач</h3>
+            <p>Все активные задачи уже назначены исполнителям</p>
+        </div>
+
+        <div th:if="${tasks != null and !tasks.isEmpty()}" class="task-grid">
+            <div th:each="task : ${tasks}" class="task-card">
+                <div class="task-info">
+                    <h3 th:text="${task.description}">Описание задачи</h3>
+                    <div class="task-meta">
+                        <span th:text="'Тип: ' + ${task.type}">Тип</span>
+                        <span th:if="${task.deadline}" th:text="'Срок: ' + ${#temporals.format(task.deadline, 'dd.MM.yyyy')}">Дедлайн</span>
+                        <span th:text="'Автор: ' + ${task.authorUsername}">Автор</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <span th:class="'badge ' + (${task.priority == 'HIGH'} ? 'badge-high' : (${task.priority == 'MEDIUM'} ? 'badge-medium' : 'badge-low'))"
+                          th:text="${task.priority == 'HIGH'} ? 'Высокий' : (${task.priority == 'MEDIUM'} ? 'Средний' : 'Низкий')">Приоритет</span>
+                    <span class="badge badge-todo">Ожидает</span>
+                    <form th:action="@{/tasks/{id}/assign(id=${task.id})}" method="post" style="display:inline;">
+                        <input type="hidden" name="assigneeUsername" th:value="${#authentication.name}">
+                        <button type="submit" class="btn btn-outline" style="background: var(--success); color: white; border-color: var(--success);">
+                            Взять задачу
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

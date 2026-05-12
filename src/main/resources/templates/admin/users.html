@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администрирование</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+            --border: #e2e8f0; --primary: #3b82f6; --primary-hover: #2563eb;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .header h1 { font-size: 1.75rem; font-weight: 700; }
+        .btn {
+            padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid transparent;
+            transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 0.3rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; }
+        .tabs {
+            display: flex; gap: 0.25rem; background: var(--surface);
+            padding: 0.3rem; border-radius: 10px; margin-bottom: 1rem; border: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 0.5rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; border: none; background: transparent; color: var(--muted);
+            transition: all 0.2s; font-family: inherit; text-decoration: none;
+        }
+        .tab.active { background: var(--primary); color: white; }
+        .alert { padding: 0.8rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.88rem; }
+        .alert-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .alert-error { background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+        .card {
+            background: var(--surface); padding: 1.5rem; border-radius: var(--radius);
+            border: 1px solid var(--border); margin-bottom: 1.5rem;
+        }
+        .card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 1rem; }
+        .form-row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 180px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--text); }
+        input, select {
+            width: 100%; padding: 0.65rem 0.8rem; border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 0.9rem; font-family: inherit; background: #f8fafc;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); background: white; }
+        .filters {
+            display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;
+            background: var(--surface); padding: 1rem; border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+        .filters input, .filters select {
+            padding: 0.5rem 0.75rem; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 0.85rem; font-family: inherit;
+            background: white; min-width: 140px;
+        }
+        .filter-btn {
+            padding: 0.5rem 1rem; background: var(--primary); color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+        }
+        table {
+            width: 100%; border-collapse: collapse; background: var(--surface);
+            border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc; padding: 0.7rem 1rem; text-align: left; font-weight: 600;
+            font-size: 0.8rem; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border);
+        }
+        td { padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+        tr:last-child td { border-bottom: none; }
+        tr.hidden { display: none; }
+        .badge {
+            padding: 0.18rem 0.55rem; border-radius: 20px; font-size: 0.75rem; font-weight: 500;
+        }
+        .badge-admin { background: #fef2f2; color: #ef4444; }
+        .badge-executor { background: #eff6ff; color: #2563eb; }
+        .badge-user { background: #f0fdf4; color: #059669; }
+        .stat-badge {
+            padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+        }
+        .stat-progress { background: #eff6ff; color: #2563eb; }
+        .stat-completed { background: #f0fdf4; color: #16a34a; }
+        .results-count { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Администрирование</h1>
+        <form th:action="@{/logout}" method="post" style="display:inline;">
+            <button type="submit" class="btn btn-outline">Выйти</button>
+        </form>
+    </div>
+
+    <div class="tabs">
+        <a th:href="@{/tasks/my}" class="tab">Мои задачи</a>
+        <a th:href="@{/tasks/my/active}" class="tab">Активные</a>
+        <a th:href="@{/tasks/admin/all}" class="tab">Админ-панель</a>
+        <a th:href="@{/tasks/archive}" class="tab">Архив</a>
+        <a th:href="@{/admin/users}" class="tab active">Администрирование</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_EXECUTOR'') or hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/tasks/planner}" class="tab">Планировщик</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <div class="card">
+        <h2>Создать пользователя</h2>
+        <form th:action="@{/admin/users/create}" method="post">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="username">Имя пользователя</label>
+                    <input type="text" id="username" name="username" required placeholder="Логин">
+                </div>
+                <div class="form-group">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option value="ROLE_USER">Пользователь</option>
+                        <option value="ROLE_EXECUTOR">Исполнитель</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <button type="submit" class="btn btn-primary" style="width:100%;">Создать</button>
+                </div>
+            </div>
+        </form>
+        <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem;">
+            Пароль по умолчанию: <strong>password</strong>
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>Список пользователей</h2>
+
+        <div class="filters">
+            <input type="text" id="filterUsername" placeholder="Имя пользователя">
+            <select id="filterRole">
+                <option value="">Все роли</option>
+                <option value="ROLE_ADMIN">Админ</option>
+                <option value="ROLE_EXECUTOR">Исполнитель</option>
+                <option value="ROLE_USER">Пользователь</option>
+            </select>
+            <select id="filterStatus">
+                <option value="">Все</option>
+                <option value="hasInProgress">Есть задачи в работе</option>
+                <option value="hasCompleted">Есть выполненные</option>
+                <option value="noTasks">Нет задач</option>
+            </select>
+            <button class="filter-btn" onclick="applyFilters()">Применить</button>
+            <button class="btn btn-outline btn-sm" onclick="resetFilters()">Сбросить</button>
+        </div>
+
+        <div class="results-count" id="resultsCount"></div>
+
+        <table id="userTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Имя</th>
+                <th>Роль</th>
+                <th>В работе</th>
+                <th>Выполнено</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}" class="user-row"
+                th:attr="data-username=${user.username},
+                         data-role=${user.role},
+                         data-inprogress=${user.inProgressTasks},
+                         data-completed=${user.completedTasks}">
+                <td th:text="${user.id}">1</td>
+                <td th:text="${user.username}">admin</td>
+                <td>
+                    <span th:class="'badge ' + (${user.role == 'ROLE_ADMIN'} ? 'badge-admin' : (${user.role == 'ROLE_EXECUTOR'} ? 'badge-executor' : 'badge-user'))"
+                          th:text="${user.role == 'ROLE_ADMIN'} ? 'Админ' : (${user.role == 'ROLE_EXECUTOR'} ? 'Исполнитель' : 'Пользователь')">Роль</span>
+                </td>
+                <td>
+                    <span class="stat-badge stat-progress" th:text="${user.inProgressTasks} + ' в работе'">0 в работе</span>
+                </td>
+                <td>
+                    <span class="stat-badge stat-completed" th:text="${user.completedTasks} + ' выполнено'">0 выполнено</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function applyFilters() {
+        const username = document.getElementById('filterUsername').value.toLowerCase().trim();
+        const role = document.getElementById('filterRole').value;
+        const status = document.getElementById('filterStatus').value;
+
+        let visibleCount = 0;
+        const rows = document.querySelectorAll('.user-row');
+
+        rows.forEach(row => {
+            const rowUsername = (row.getAttribute('data-username') || '').toLowerCase();
+            const rowRole = row.getAttribute('data-role') || '';
+            const rowInProgress = parseInt(row.getAttribute('data-inprogress')) || 0;
+            const rowCompleted = parseInt(row.getAttribute('data-completed')) || 0;
+
+            const matchUsername = !username || rowUsername.includes(username);
+            const matchRole = !role || rowRole === role;
+            let matchStatus = true;
+
+            if (status === 'hasInProgress') matchStatus = rowInProgress > 0;
+            if (status === 'hasCompleted') matchStatus = rowCompleted > 0;
+            if (status === 'noTasks') matchStatus = rowInProgress === 0 && rowCompleted === 0;
+
+            if (matchUsername && matchRole && matchStatus) {
+                row.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('resultsCount').textContent = 'Показано: ' + visibleCount + ' из ' + rows.length;
+    }
+
+    function resetFilters() {
+        document.querySelectorAll('.filters input, .filters select').forEach(el => el.value = '');
+        applyFilters();
+    }
+
+    applyFilters();
+</script>
+</body>
+</html>

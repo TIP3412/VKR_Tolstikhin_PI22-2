@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Активные задачи</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+            --border: #e2e8f0; --primary: #3b82f6; --primary-hover: #2563eb;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+        }
+        .header h1 { font-size: 1.75rem; font-weight: 700; }
+        .nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid transparent;
+            transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 0.3rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+        .tabs {
+            display: flex; gap: 0.25rem; background: var(--surface);
+            padding: 0.3rem; border-radius: 10px; margin-bottom: 1rem; border: 1px solid var(--border);
+        }
+        .tab {
+            padding: 0.5rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; border: none; background: transparent; color: var(--muted);
+            transition: all 0.2s; font-family: inherit; text-decoration: none;
+        }
+        .tab.active { background: var(--primary); color: white; }
+        .filters {
+            display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+            background: var(--surface); padding: 1rem; border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+        .filters input, .filters select {
+            padding: 0.5rem 0.75rem; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 0.85rem; font-family: inherit;
+            background: white; min-width: 130px;
+        }
+        .filters input:focus, .filters select:focus {
+            outline: none; border-color: var(--primary);
+        }
+        .filter-btn {
+            padding: 0.5rem 1rem; background: var(--primary); color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+        }
+        .filter-btn:hover { background: var(--primary-hover); }
+        .task-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+        .task-card {
+            background: var(--surface); padding: 1.25rem 1.5rem; border-radius: var(--radius);
+            border: 1px solid var(--border); display: flex; justify-content: space-between;
+            align-items: center; transition: all 0.2s;
+        }
+        .task-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); transform: translateY(-1px); }
+        .task-card.hidden { display: none; }
+        .task-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.35rem; }
+        .task-meta { display: flex; gap: 1rem; font-size: 0.83rem; color: var(--muted); flex-wrap: wrap; }
+        .badge {
+            padding: 0.2rem 0.65rem; border-radius: 20px; font-size: 0.78rem; font-weight: 500;
+            display: inline-block;
+        }
+        .badge-high { background: #fef2f2; color: #ef4444; }
+        .badge-medium { background: #fffbeb; color: #d97706; }
+        .badge-low { background: #f0fdf4; color: #059669; }
+        .badge-completed { background: #f0fdf4; color: #16a34a; }
+        .badge-progress { background: #eff6ff; color: #2563eb; }
+        .badge-active { background: #f8fafc; color: #64748b; }
+        .empty-state { text-align: center; padding: 3rem 2rem; color: var(--muted); }
+        .results-count { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Активные задачи</h1>
+        <div class="nav-links">
+            <a th:href="@{/tasks/create}" class="btn btn-primary">+ Новая задача</a>
+            <form th:action="@{/logout}" method="post" style="display: inline; margin: 0;">
+                <button type="submit" class="btn btn-outline">Выйти</button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}" style="padding: 0.8rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.88rem; background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0;"></div>
+
+    <div class="tabs">
+        <a th:href="@{/tasks/my}" class="tab">Мои задачи</a>
+        <a th:href="@{/tasks/my/active}" class="tab active">Активные</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/tasks/admin/all}" class="tab">Админ-панель</a>
+        <a th:href="@{/tasks/archive}" class="tab">Архив</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_EXECUTOR'') or hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/tasks/estimation}" class="tab">Оценка</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/admin/users}" class="tab">Администрирование</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_EXECUTOR'') or hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/tasks/planner}" class="tab">Планировщик</a>
+    </div>
+
+    <div class="filters">
+        <input type="text" id="filterDescription" placeholder="Описание">
+        <select id="filterStatus">
+            <option value="">Все статусы</option>
+            <option value="ACTIVE">Активна</option>
+            <option value="IN_PROGRESS">В работе</option>
+            <option value="COMPLETED">Выполнена</option>
+        </select>
+        <select id="filterPriority">
+            <option value="">Все приоритеты</option>
+            <option value="HIGH">Высокий</option>
+            <option value="MEDIUM">Средний</option>
+            <option value="LOW">Низкий</option>
+        </select>
+        <select id="filterType">
+            <option value="">Все типы</option>
+            <option value="DEVELOPMENT">Разработка</option>
+            <option value="DESIGN">Дизайн</option>
+            <option value="TESTING">Тестирование</option>
+            <option value="DOCUMENTATION">Документация</option>
+            <option value="OTHER">Другое</option>
+        </select>
+        <input type="text" id="filterAuthor" placeholder="Автор">
+        <input type="text" id="filterAssignee" placeholder="Исполнитель">
+        <button class="filter-btn" onclick="applyFilters()">Применить</button>
+        <button class="btn btn-outline btn-sm" onclick="resetFilters()">Сбросить</button>
+    </div>
+
+    <div class="results-count" id="resultsCount"></div>
+
+    <div th:if="${tasks == null or tasks.isEmpty()}" class="empty-state">
+        <h3>Нет активных задач</h3>
+    </div>
+
+    <div th:if="${tasks != null and !tasks.isEmpty()}" class="task-grid" id="taskGrid">
+        <div th:each="task : ${tasks}" class="task-card"
+             th:attr="data-description=${task.description},
+                      data-status=${task.status.name()},
+                      data-priority=${task.priority.name()},
+                      data-type=${task.type.name()},
+                      data-author=${task.authorUsername},
+                      data-assignee=${task.assigneeUsername != null ? task.assigneeUsername : ''}">
+            <div class="task-info">
+                <h3 th:text="${task.description}">Описание</h3>
+                <div class="task-meta">
+                    <span th:text="'Тип: ' + ${task.type}">Тип</span>
+                    <span th:if="${task.deadline}" th:text="'Срок: ' + ${#temporals.format(task.deadline, 'dd.MM.yyyy')}">Дедлайн</span>
+                    <span th:text="'Автор: ' + ${task.authorUsername}">Автор</span>
+                    <span th:text="${task.assigneeUsername != null ? 'Исполнитель: ' + task.assigneeUsername : 'Не назначен'}">Исполнитель</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <span th:class="'badge ' + (${task.priority.name() == 'HIGH'} ? 'badge-high' : (${task.priority.name() == 'MEDIUM'} ? 'badge-medium' : 'badge-low'))"
+                      th:text="${task.priority.name() == 'HIGH'} ? 'Высокий' : (${task.priority.name() == 'MEDIUM'} ? 'Средний' : 'Низкий')">Приоритет</span>
+                <span th:class="'badge ' + (${task.status.name() == 'COMPLETED'} ? 'badge-completed' : (${task.status.name() == 'IN_PROGRESS'} ? 'badge-progress' : 'badge-active'))"
+                      th:text="${task.status.name() == 'COMPLETED'} ? 'Выполнена' : (${task.status.name() == 'IN_PROGRESS'} ? 'В работе' : 'Активна')">Статус</span>
+                <a th:if="${#authorization.expression('!hasRole(''ROLE_USER'')')}"
+                   th:href="@{/tasks/{id}/edit(id=${task.id})}" class="btn btn-outline btn-sm">Изменить</a>
+                <form th:if="${task.assigneeUsername == null}"
+                      th:action="@{/tasks/{id}/take(id=${task.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-outline btn-sm" style="background: var(--success); color: white; border-color: var(--success);">
+                        Взять себе
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function applyFilters() {
+        const desc = document.getElementById('filterDescription').value.toLowerCase().trim();
+        const status = document.getElementById('filterStatus').value;
+        const priority = document.getElementById('filterPriority').value;
+        const type = document.getElementById('filterType').value;
+        const author = document.getElementById('filterAuthor').value.toLowerCase().trim();
+        const assignee = document.getElementById('filterAssignee').value.toLowerCase().trim();
+
+        let visibleCount = 0;
+        const cards = document.querySelectorAll('.task-card');
+
+        cards.forEach(card => {
+            const cardDesc = (card.getAttribute('data-description') || '').toLowerCase();
+            const cardStatus = card.getAttribute('data-status') || '';
+            const cardPriority = card.getAttribute('data-priority') || '';
+            const cardType = card.getAttribute('data-type') || '';
+            const cardAuthor = (card.getAttribute('data-author') || '').toLowerCase();
+            const cardAssignee = (card.getAttribute('data-assignee') || '').toLowerCase();
+
+            const match = (!desc || cardDesc.includes(desc)) &&
+                          (!status || cardStatus === status) &&
+                          (!priority || cardPriority === priority) &&
+                          (!type || cardType === type) &&
+                          (!author || cardAuthor.includes(author)) &&
+                          (!assignee || cardAssignee.includes(assignee));
+
+            if (match) { card.classList.remove('hidden'); visibleCount++; }
+            else { card.classList.add('hidden'); }
+        });
+
+        document.getElementById('resultsCount').textContent = 'Показано: ' + visibleCount + ' из ' + cards.length;
+    }
+
+    function resetFilters() {
+        document.querySelectorAll('.filters input, .filters select').forEach(el => el.value = '');
+        applyFilters();
+    }
+
+    applyFilters();
+</script>
+</body>
+</html>

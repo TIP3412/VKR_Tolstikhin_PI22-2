@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администрирование задач</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc;
+            padding: 0.9rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f8fafc; }
+        .badge {
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+        .badge-high { background: #fef2f2; color: #ef4444; }
+        .badge-medium { background: #fffbeb; color: #f59e0b; }
+        .badge-low { background: #ecfdf5; color: #10b981; }
+        .assign-input {
+            width: 120px;
+            padding: 0.35rem 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-family: inherit;
+        }
+        .assign-input:focus { outline: none; border-color: var(--primary); }
+        .actions-cell {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+        .page-info {
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Управление задачами (Администратор)</h1>
+        <a th:href="@{/dashboard}" class="btn btn-outline">< Мои задачи</a>
+    </div>
+
+    <div id="tasksTableContainer">
+        <div class="loading">Загрузка данных...</div>
+    </div>
+
+    <div id="paginationContainer" class="pagination"></div>
+</div>
+
+<script>
+    const tableContainer = document.getElementById('tasksTableContainer');
+    const paginationContainer = document.getElementById('paginationContainer');
+    let currentPage = 0;
+    const pageSize = 20;
+
+    function buildTable(tasks) {
+        let html = '<table><thead><tr>' +
+            '<th>ID</th><th>Описание</th><th>Статус</th><th>Приоритет</th><th>Тип</th>' +
+            '<th>Автор</th><th>Исполнитель</th><th>Назначить</th><th>Действия</th>' +
+            '</tr></thead><tbody>';
+
+        tasks.forEach(task => {
+            const priorityClass = task.priority === 'HIGH' ? 'badge-high' :
+                task.priority === 'MEDIUM' ? 'badge-medium' : 'badge-low';
+            const priorityLabel = task.priority === 'HIGH' ? 'Высокий' :
+                task.priority === 'MEDIUM' ? 'Средний' : 'Низкий';
+
+            html += '<tr>' +
+                '<td>' + task.id + '</td>' +
+                '<td>' + (task.description || '—') + '</td>' +
+                '<td>' + (task.status || '—') + '</td>' +
+                '<td><span class="badge ' + priorityClass + '">' + priorityLabel + '</span></td>' +
+                '<td>' + (task.type || '—') + '</td>' +
+                '<td>' + (task.authorUsername || '—') + '</td>' +
+                '<td>' + (task.assigneeUsername || '<em>Не назначен</em>') + '</td>' +
+                '<td>' +
+                '<input type="text" class="assign-input" placeholder="Логин исполнителя" data-task-id="' + task.id + '">' +
+                '<button class="btn btn-sm btn-success assign-btn" data-task-id="' + task.id + '">Назначить</button>' +
+                '</td>' +
+                '<td>' +
+                '<button class="btn btn-sm btn-danger delete-btn" data-task-id="' + task.id + '">Удалить</button>' +
+                '</td>' +
+                '</tr>';
+        });
+
+        html += '</tbody></table>';
+        tableContainer.innerHTML = html;
+
+        document.querySelectorAll('.assign-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const taskId = btn.dataset.taskId;
+                const input = document.querySelector('.assign-input[data-task-id="' + taskId + '"]');
+                const username = input.value.trim();
+                if (!username) { alert('Введите имя пользователя'); return; }
+                await assignTask(taskId, username);
+            });
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const taskId = btn.dataset.taskId;
+                if (confirm('Удалить задачу #' + taskId + '?')) {
+                    await deleteTask(taskId);
+                }
+            });
+        });
+    }
+
+    async function assignTask(taskId, username) {
+        try {
+            const response = await fetch('/api/tasks/' + taskId + '/assign?assigneeUsername=' + encodeURIComponent(username), {
+                method: 'PUT'
+            });
+            if (response.ok) {
+                loadPage(currentPage);
+            } else {
+                alert('Ошибка назначения');
+            }
+        } catch (err) {
+            alert('Сетевая ошибка');
+        }
+    }
+
+    async function deleteTask(taskId) {
+        try {
+            const response = await fetch('/api/tasks/' + taskId, { method: 'DELETE' });
+            if (response.ok) {
+                loadPage(currentPage);
+            } else {
+                alert('Ошибка удаления');
+            }
+        } catch (err) {
+            alert('Сетевая ошибка');
+        }
+    }
+
+    function buildPagination(totalPages) {
+        let html = '';
+        html += '<button class="btn btn-sm btn-outline" ' + (currentPage === 0 ? 'disabled' : '') +
+            ' onclick="loadPage(' + (currentPage - 1) + ')">< Назад</button>';
+        html += '<span class="page-info">Страница ' + (currentPage + 1) + ' из ' + totalPages + '</span>';
+        html += '<button class="btn btn-sm btn-outline" ' + (currentPage >= totalPages - 1 ? 'disabled' : '') +
+            ' onclick="loadPage(' + (currentPage + 1) + ')">Вперед ></button>';
+        paginationContainer.innerHTML = html;
+    }
+
+    async function loadPage(page) {
+        currentPage = page;
+        tableContainer.innerHTML = '<div class="loading">Загрузка...</div>';
+        try {
+            const response = await fetch('/api/tasks/admin/all?page=' + page + '&size=' + pageSize);
+            if (!response.ok) throw new Error('Ошибка');
+            const data = await response.json();
+            buildTable(data.content || []);
+            buildPagination(data.totalPages || 1);
+        } catch (err) {
+            tableContainer.innerHTML = '<p style="color:red;text-align:center;">Ошибка загрузки данных</p>';
+        }
+    }
+
+    window.loadPage = loadPage;
+    loadPage(0);
+</script>
+</body>
+</html>

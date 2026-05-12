@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создать задачу</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .form-container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 10px 15px -3px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 1300px;
+            border: 1px solid var(--border);
+        }
+        .back-link {
+            display: inline-block;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--text); }
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            letter-spacing: -0.02em;
+        }
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+            color: var(--text);
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 0.7rem 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        textarea { resize: vertical; min-height: 100px; }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 0.5rem;
+        }
+        button:hover { background: var(--primary-hover); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .message {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .message.error { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; display: block; }
+        .message.success { background: #f0fdf4; color: var(--success); border: 1px solid #bbf7d0; display: block; }
+    </style>
+</head>
+<body>
+<div class="form-container">
+    <a th:href="@{/dashboard}" class="back-link">< Назад к задачам</a>
+    <h1>Создать новую задачу</h1>
+
+    <div id="messageBox" class="message"></div>
+
+    <form id="createTaskForm">
+        <div class="form-group">
+            <label for="description">Описание задачи</label>
+            <textarea id="description" name="description" required placeholder="Опишите суть задачи"></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="type">Тип задачи</label>
+                <select id="type" name="type" required>
+                    <option value="">Выберите тип</option>
+                    <option value="DEVELOPMENT">Разработка</option>
+                    <option value="DESIGN">Дизайн</option>
+                    <option value="TESTING">Тестирование</option>
+                    <option value="DOCUMENTATION">Документация</option>
+                    <option value="OTHER">Другое</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="priority">Приоритет</label>
+                <select id="priority" name="priority" required>
+                    <option value="">Выберите приоритет</option>
+                    <option value="LOW">Низкий</option>
+                    <option value="MEDIUM">Средний</option>
+                    <option value="HIGH">Высокий</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="deadline">Срок выполнения</label>
+            <input type="date" id="deadline" name="deadline">
+        </div>
+        <button type="submit">Создать задачу</button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('createTaskForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msgBox = document.getElementById('messageBox');
+        msgBox.className = 'message';
+        msgBox.style.display = 'none';
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Создание...';
+
+        const payload = {
+            description: document.getElementById('description').value,
+            type: document.getElementById('type').value,
+            priority: document.getElementById('priority').value,
+            deadline: document.getElementById('deadline').value || null
+        };
+
+        try {
+            const response = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                msgBox.textContent = 'Задача успешно создана!';
+                msgBox.className = 'message success';
+                setTimeout(() => window.location.href = '/dashboard', 1200);
+            } else {
+                const text = await response.text();
+                msgBox.textContent = text || 'Ошибка при создании задачи';
+                msgBox.className = 'message error';
+            }
+        } catch (err) {
+            msgBox.textContent = 'Сетевая ошибка';
+            msgBox.className = 'message error';
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Создать задачу';
+        }
+    });
+</script>
+</body>
+</html>

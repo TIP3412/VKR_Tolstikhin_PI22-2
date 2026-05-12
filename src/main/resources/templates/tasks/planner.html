@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Планировщик</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+            --border: #e2e8f0; --primary: #3b82f6; --primary-hover: #2563eb;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .header h1 { font-size: 1.75rem; font-weight: 700; }
+        .btn {
+            padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid transparent;
+            transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 0.3rem;
+        }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .tabs {
+            display: flex; gap: 0.25rem; background: var(--surface);
+            padding: 0.3rem; border-radius: 10px; margin-bottom: 1.5rem; border: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 0.5rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; border: none; background: transparent; color: var(--muted);
+            transition: all 0.2s; font-family: inherit; text-decoration: none;
+        }
+        .tab.active { background: var(--primary); color: white; }
+        .stats {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--surface); padding: 1.25rem; border-radius: var(--radius);
+            border: 1px solid var(--border); text-align: center;
+        }
+        .stat-card .number { font-size: 2rem; font-weight: 700; }
+        .stat-card .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+        .stat-total .number { color: var(--primary); }
+        .stat-progress .number { color: var(--warning); }
+        .stat-completed .number { color: var(--success); }
+        .stat-overdue .number { color: var(--danger); }
+        .legend {
+            display: flex; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.8rem; color: var(--muted);
+        }
+        .legend span { display: flex; align-items: center; gap: 0.3rem; }
+        .legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .dot-manual { background: var(--primary); }
+        .dot-auto { background: var(--muted); }
+        .week-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.75rem;
+        }
+        .day-column {
+            background: var(--surface); border-radius: var(--radius);
+            border: 2px solid var(--border); padding: 0.75rem; min-height: 350px;
+            transition: all 0.2s;
+        }
+        .day-column.drag-over {
+            border-color: var(--primary); background: #eff6ff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+        .day-column.today { border-color: var(--primary); }
+        .day-column.overload { border-color: var(--danger); background: #fef2f2; }
+        .day-column.high-load { border-color: var(--warning); background: #fffbeb; }
+        .day-header { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; text-align: center; }
+        .day-date { font-size: 1.2rem; font-weight: 700; }
+        .day-count {
+            font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 10px;
+            display: inline-block; margin-top: 0.25rem;
+        }
+        .day-hours { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
+        .count-overload { background: #fef2f2; color: var(--danger); }
+        .count-high { background: #fffbeb; color: var(--warning); }
+        .count-medium { background: #eff6ff; color: var(--primary); }
+        .count-low { background: #f0fdf4; color: var(--success); }
+        .task-mini {
+            padding: 0.5rem 0.65rem; border-radius: 6px; margin-bottom: 0.4rem;
+            font-size: 0.78rem; cursor: grab; transition: all 0.15s;
+            text-decoration: none; display: flex; align-items: center; gap: 0.4rem;
+            border-left: 3px solid transparent; user-select: none; position: relative;
+        }
+        .task-mini:active { cursor: grabbing; }
+        .task-mini.dragging { opacity: 0.5; transform: scale(0.95); }
+        .task-mini.manual { border-left-color: var(--primary); }
+        .task-mini.auto { border-left-color: var(--muted); }
+        .task-mini:hover { transform: translateX(3px); }
+        .task-mini.priority-high { background: #fef2f2; }
+        .task-mini.priority-medium { background: #fffbeb; }
+        .task-mini.priority-low { background: #f0fdf4; }
+        .task-mini-content { flex: 1; min-width: 0; }
+        .task-mini-desc { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .task-mini-meta { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; display: flex; gap: 0.5rem; }
+        .task-reset {
+            cursor: pointer; font-size: 0.7rem; color: var(--muted); flex-shrink: 0;
+            padding: 2px 4px; border-radius: 4px;
+        }
+        .task-reset:hover { background: #f1f5f9; color: var(--danger); }
+        .empty-day { text-align: center; color: var(--muted); font-size: 0.8rem; padding-top: 1.5rem; }
+        .save-indicator {
+            position: fixed; bottom: 1.5rem; right: 1.5rem;
+            background: var(--success); color: white; padding: 0.75rem 1.25rem;
+            border-radius: 8px; font-weight: 500; font-size: 0.88rem;
+            opacity: 0; transform: translateY(10px); transition: all 0.3s;
+            pointer-events: none; z-index: 1000;
+        }
+        .save-indicator.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Планировщик задач</h1>
+    </div>
+
+    <div class="tabs">
+        <a th:href="@{/tasks/my}" class="tab">Мои задачи</a>
+        <a th:href="@{/tasks/my/active}" class="tab">Активные</a>
+        <a th:href="@{/tasks/estimation}" class="tab">Оценка</a>
+        <a th:if="${#authorization.expression('hasRole(''ROLE_ADMIN'')')}"
+           th:href="@{/tasks/admin/all}" class="tab">Админ-панель</a>
+        <a th:href="@{/tasks/archive}" class="tab">Архив</a>
+        <a th:href="@{/tasks/planner}" class="tab active">Планировщик</a>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card stat-total">
+            <div class="number" th:text="${totalTasks}">0</div>
+            <div class="label">Всего задач</div>
+        </div>
+        <div class="stat-card stat-progress">
+            <div class="number" th:text="${inProgressTasks}">0</div>
+            <div class="label">В работе</div>
+        </div>
+        <div class="stat-card stat-completed">
+            <div class="number" th:text="${completedTasks}">0</div>
+            <div class="label">Выполнено</div>
+        </div>
+    </div>
+
+    <div class="legend">
+        <span><span class="dot dot-manual"></span> Ручной перенос</span>
+        <span><span class="dot dot-auto"></span> Авто-планирование</span>
+    </div>
+
+    <div class="week-grid">
+        <div th:each="day : ${weekPlan}" class="day-column"
+             th:classappend="${day.loadLevel == 'OVERLOAD'} ? 'overload' : (${day.loadLevel == 'HIGH'} ? 'high-load' : '')"
+             th:attr="data-day=${day.dayDate}"
+             ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+            <div class="day-header">
+                <div th:text="${day.dayName}">Пн</div>
+                <div class="day-date" th:text="${day.dayDate}">01</div>
+                <span class="day-count"
+                      th:classappend="${day.loadLevel == 'OVERLOAD'} ? 'count-overload' : (${day.loadLevel == 'HIGH'} ? 'count-high' : (${day.loadLevel == 'MEDIUM'} ? 'count-medium' : 'count-low'))"
+                      th:text="${day.taskCount} + ' задач'">0 задач</span>
+            </div>
+
+            <div th:if="${day.tasks.isEmpty()}" class="empty-day">Перетащите задачу сюда</div>
+
+            <div th:each="task : ${day.tasks}"
+                 th:class="'task-mini ' + (${task.priority.name() == 'HIGH'} ? 'priority-high' : (${task.priority.name() == 'MEDIUM'} ? 'priority-medium' : 'priority-low')) + ' ' + (${task.scheduledDate != null} ? 'manual' : 'auto')"
+                 th:attr="data-task-id=${task.id}"
+                 draggable="true"
+                 ondragstart="handleDragStart(event)" ondragend="handleDragEnd(event)">
+                <div class="task-mini-content">
+                    <div class="task-mini-desc" th:text="${task.description}">Описание</div>
+                    <div class="task-mini-meta">
+                        <span th:text="${task.type}">Тип</span>
+                        <span th:if="${task.estimatedHours != null}" th:text="'Время:' + ${task.estimatedHours} + 'ч'">3ч</span>
+                    </div>
+                </div>
+                <span class="task-reset" th:if="${task.scheduledDate != null}"
+                      th:attr="onclick=|resetTask(${task.id})|" title="Сбросить к авто-планированию">↺</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="save-indicator" id="saveIndicator">Сохранено</div>
+</div>
+
+<script>
+    let draggedTaskId = null;
+
+    function handleDragStart(e) {
+        draggedTaskId = e.target.closest('.task-mini').getAttribute('data-task-id');
+        const taskEl = e.target.closest('.task-mini');
+        taskEl.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggedTaskId);
+    }
+
+    function handleDragEnd(e) {
+        const taskEl = e.target.closest('.task-mini');
+        if (taskEl) taskEl.classList.remove('dragging');
+        document.querySelectorAll('.day-column').forEach(col => col.classList.remove('drag-over'));
+        draggedTaskId = null;
+    }
+
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        e.currentTarget.classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+        e.currentTarget.classList.remove('drag-over');
+    }
+
+    async function handleDrop(e) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('drag-over');
+
+        const taskId = e.dataTransfer.getData('text/plain');
+        const newDay = e.currentTarget.getAttribute('data-day');
+
+        if (!taskId || !newDay) return;
+
+        const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (taskElement) {
+            e.currentTarget.appendChild(taskElement);
+            taskElement.classList.remove('dragging');
+            taskElement.classList.add('manual');
+            taskElement.classList.remove('auto');
+        }
+
+        updateCounters();
+        await saveTaskMove(taskId, newDay);
+    }
+
+    async function saveTaskMove(taskId, newDayDate) {
+        try {
+            const parts = newDayDate.split('.');
+            const day = parts[0];
+            const month = parts[1];
+            const year = new Date().getFullYear();
+            const fullDate = year + '-' + month + '-' + day + 'T23:59:00';
+
+            const response = await fetch(`/tasks/${taskId}/move-deadline`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ deadline: fullDate })
+            });
+
+            const indicator = document.getElementById('saveIndicator');
+            if (response.ok) {
+                indicator.textContent = 'Сохранено';
+                indicator.style.background = '#10b981';
+            } else {
+                indicator.textContent = 'Ошибка сохранения';
+                indicator.style.background = '#ef4444';
+            }
+            indicator.classList.add('show');
+            setTimeout(() => indicator.classList.remove('show'), 2000);
+        } catch (err) {
+            const indicator = document.getElementById('saveIndicator');
+            indicator.textContent = 'Сетевая ошибка';
+            indicator.style.background = '#ef4444';
+            indicator.classList.add('show');
+            setTimeout(() => indicator.classList.remove('show'), 2000);
+        }
+    }
+
+    async function resetTask(taskId) {
+        if (!confirm('Вернуть задачу к автоматическому планированию?')) return;
+        try {
+            await fetch(`/tasks/${taskId}/reset-schedule`, { method: 'PUT' });
+            location.reload();
+        } catch (err) {
+            alert('Ошибка');
+        }
+    }
+
+    function updateCounters() {
+        document.querySelectorAll('.day-column').forEach(column => {
+            const taskCount = column.querySelectorAll('.task-mini').length;
+            const countBadge = column.querySelector('.day-count');
+            if (countBadge) {
+                countBadge.textContent = taskCount + ' задач';
+                countBadge.className = 'day-count';
+                if (taskCount >= 5) countBadge.classList.add('count-overload');
+                else if (taskCount >= 3) countBadge.classList.add('count-high');
+                else if (taskCount >= 1) countBadge.classList.add('count-medium');
+                else countBadge.classList.add('count-low');
+            }
+
+            const emptyDay = column.querySelector('.empty-day');
+            if (taskCount === 0 && !emptyDay) {
+                const div = document.createElement('div');
+                div.className = 'empty-day';
+                div.textContent = 'Перетащите задачу сюда';
+                column.appendChild(div);
+            } else if (taskCount > 0 && emptyDay) {
+                emptyDay.remove();
+            }
+
+            column.classList.remove('overload', 'high-load');
+            if (taskCount >= 5) column.classList.add('overload');
+            else if (taskCount >= 3) column.classList.add('high-load');
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Администрирование: Задачи без исполнителя</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
+        }
+        .header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+        .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid transparent;
+            transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 0.3rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
+        .alert {
+            padding: 0.8rem 1rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 0.88rem;
+        }
+        .alert-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        table {
+            width: 100%; border-collapse: collapse; background: var(--surface);
+            border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc; padding: 0.8rem 1rem; text-align: left; font-weight: 600;
+            font-size: 0.8rem; color: var(--muted); text-transform: uppercase;
+            letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 0.8rem 1rem; border-bottom: 1px solid var(--border);
+            font-size: 0.88rem; vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbfc; }
+        .badge {
+            padding: 0.18rem 0.55rem; border-radius: 20px; font-size: 0.75rem; font-weight: 500;
+            display: inline-block;
+        }
+        .badge-high { background: #fef2f2; color: #ef4444; }
+        .badge-medium { background: #fffbeb; color: #d97706; }
+        .badge-low { background: #f0fdf4; color: #059669; }
+        .assign-form { display: flex; gap: 0.35rem; align-items: center; }
+        .assign-input {
+            width: 120px; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
+            border-radius: 6px; font-size: 0.82rem; font-family: inherit;
+        }
+        .assign-input:focus { outline: none; border-color: var(--primary); }
+        .pagination {
+            display: flex; justify-content: center; align-items: center;
+            gap: 0.5rem; margin-top: 1.5rem;
+        }
+        .page-link {
+            padding: 0.45rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500;
+            cursor: pointer; text-decoration: none; border: 1px solid var(--border);
+            color: var(--text); background: white; transition: all 0.2s;
+        }
+        .page-link:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .page-link.disabled { opacity: 0.4; pointer-events: none; }
+        .page-info { font-size: 0.88rem; color: var(--muted); }
+        .checkbox-cell { width: 40px; text-align: center; }
+        .checkbox-cell input { width: 18px; height: 18px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Задачи без исполнителя</h1>
+        <div class="header-actions">
+            <button type="button" class="btn btn-success" onclick="distributeSelected()">
+                Распределить выбранные
+            </button>
+            <form th:action="@{/logout}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-outline">Выйти</button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div id="messageBox" class="alert" style="display:none;"></div>
+
+    <form id="distributeForm">
+        <table>
+            <thead>
+            <tr>
+                <th class="checkbox-cell">
+                    <input type="checkbox" id="selectAll" onclick="toggleAll(this)">
+                </th>
+                <th>ID</th>
+                <th>Описание</th>
+                <th>Приоритет</th>
+                <th>Тип</th>
+                <th>Автор</th>
+                <th>Назначить вручную</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="task : ${tasksPage.content}">
+                <td class="checkbox-cell">
+                    <input type="checkbox" name="taskIds" th:value="${task.id}" class="task-checkbox">
+                </td>
+                <td th:text="${task.id}">1</td>
+                <td th:text="${task.description}">Описание</td>
+                <td>
+                    <span th:class="'badge ' + (${task.priority.name() == 'HIGH'} ? 'badge-high' : (${task.priority.name() == 'MEDIUM'} ? 'badge-medium' : 'badge-low'))"
+                          th:text="${task.priority.name() == 'HIGH'} ? 'Высокий' : (${task.priority.name() == 'MEDIUM'} ? 'Средний' : 'Низкий')">Приоритет</span>
+                </td>
+                <td th:text="${task.type}">Тип</td>
+                <td th:text="${task.authorUsername}">Автор</td>
+                <td>
+                    <form th:action="@{/tasks/{id}/assign(id=${task.id})}" method="post" class="assign-form">
+                        <input type="text" name="assigneeUsername" class="assign-input"
+                               placeholder="Логин исполнителя" required>
+                        <button type="submit" class="btn btn-primary btn-sm">Назначить</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${tasksPage.content.isEmpty()}">
+                <td colspan="7" style="text-align:center; padding: 2rem; color: var(--muted);">
+                    Нет задач без исполнителя
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </form>
+
+    <div class="pagination" th:if="${totalPages > 1}">
+        <a th:href="@{/tasks/admin/all(page=${currentPage - 1}, size=${tasksPage.size})}"
+           th:class="'page-link ' + (${currentPage == 0} ? 'disabled' : '')">< Назад</a>
+        <span class="page-info" th:text="'Страница ' + (${currentPage + 1}) + ' из ' + ${totalPages}">Страница</span>
+        <a th:href="@{/tasks/admin/all(page=${currentPage + 1}, size=${tasksPage.size})}"
+           th:class="'page-link ' + (${currentPage >= totalPages - 1} ? 'disabled' : '')">Вперед ></a>
+    </div>
+</div>
+
+<script>
+    function toggleAll(source) {
+        document.querySelectorAll('.task-checkbox').forEach(cb => cb.checked = source.checked);
+    }
+
+    async function distributeSelected() {
+        const checked = document.querySelectorAll('.task-checkbox:checked');
+        if (checked.length === 0) {
+            alert('Выберите хотя бы одну задачу');
+            return;
+        }
+
+        const taskIds = Array.from(checked).map(cb => cb.value);
+        const msgBox = document.getElementById('messageBox');
+
+        try {
+            const response = await fetch('/api/tasks/admin/distribute-selected', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(taskIds)
+            });
+
+            if (response.ok) {
+                msgBox.className = 'alert alert-success';
+                msgBox.textContent = 'Выбранные задачи распределены';
+                msgBox.style.display = 'block';
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                const text = await response.text();
+                msgBox.className = 'alert';
+                msgBox.style.background = '#fef2f2';
+                msgBox.style.color = '#ef4444';
+                msgBox.style.border = '1px solid #fecaca';
+                msgBox.textContent = text || 'Ошибка распределения';
+                msgBox.style.display = 'block';
+            }
+        } catch (err) {
+            msgBox.className = 'alert';
+            msgBox.style.background = '#fef2f2';
+            msgBox.style.color = '#ef4444';
+            msgBox.style.border = '1px solid #fecaca';
+            msgBox.textContent = 'Сетевая ошибка';
+            msgBox.style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>
